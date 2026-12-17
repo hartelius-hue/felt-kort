@@ -17,9 +17,11 @@ input{width:100%;background:#eef4f3;margin-bottom:7px;font-size:16px}.row{displa
 @media(max-width:820px),(max-height:550px){header{left:10px;top:10px;width:calc(100% - 20px);padding:7px 10px;font-size:17px;gap:7px}header svg{width:34px;height:34px;padding:6px}#chips{top:76px;left:10px;max-width:calc(100% - 20px)}#controls{top:126px;right:10px;gap:5px}#controls button{width:41px;min-height:41px}aside{top:auto;bottom:calc(105px + env(safe-area-inset-bottom));left:2%;width:96%;max-height:min(44dvh,calc(100dvh - 230px));padding:0 14px 14px}nav button{font-size:11px}#heading h2{font-size:18px}#controls button:nth-child(n+4){display:none}}
 @media(max-height:500px){aside{max-height:65dvh;bottom:8px;z-index:4;width:60%}nav{bottom:20px;left:auto;right:5px;transform:none;width:38%}nav button{font-size:0}}
 @media print{body{background:white}header,nav,#map,#chips,#controls,button,#msg{display:none!important}aside{position:static;width:auto;max-height:none;box-shadow:none}#heading{position:static}.task{break-inside:avoid;padding:15px 0 65px;border-bottom:1px solid}}
-</style>
+#skinbar{position:fixed;top:18px;right:75px;z-index:6}#skins,#looks{box-shadow:var(--shadow);background:#fffaf0;border:1px solid #e6d9bb}#skins{padding:10px 16px;border-radius:26px}#looks{position:absolute;right:0;top:51px;width:232px;padding:15px;border-radius:20px}#looks button{width:100%;display:flex;align-items:center;gap:12px;margin:6px 0}#looks i{width:46px;height:32px;border-radius:9px}#looks small{margin-top:9px}#looks em,#looks strong{display:inline-block;background:var(--foot);width:16px;height:6px;border:1px solid #816441;border-radius:4px}#looks strong{background:var(--cycle)}#looks button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #007966}
+@media(max-width:820px),(max-height:550px){#skinbar{top:126px;left:10px;right:auto}#looks{left:0;max-height:calc(100dvh - 185px);overflow:auto}#skins{font-size:13px;padding:7px 11px;min-height:37px}}
+@media print{#skinbar{display:none}}</style>
 <div id="map" aria-label="Kort over Aarhus"></div><div id="loading" style="position:fixed;top:44%;left:50%;transform:translateX(-50%);background:white;padding:10px 18px;border-radius:20px;pointer-events:none">Henter kort over Aarhus …</div>
-<header><span id="logo"></span><b>Aarhus Feltkort</b><select id="level" aria-label="Vælg klassetrin"><option>0.–3. klasse</option><option selected>4.–6. klasse</option><option>7.–9. klasse</option></select></header>
+<div id="skinbar"><button id="skins" aria-expanded="false" aria-label="Skift kortets udseende"></button><div id="looks" hidden></div></div><header><span id="logo"></span><b>Aarhus Feltkort</b><select id="level" aria-label="Vælg klassetrin"><option>0.–3. klasse</option><option selected>4.–6. klasse</option><option>7.–9. klasse</option></select></header>
 <div id="chips"></div><div id="controls"></div>
 <aside id="panel" hidden><div id="heading"></div><div id="body"></div></aside>
 <nav aria-label="Hovedmenu"></nav><div id="msg" role="status" hidden></div>
@@ -108,12 +110,168 @@ async function shareTrip(){const url=location.href.split('#')[0]+'#r='+route.joi
 function sheet(){mode='print';heading('Feltark · Aarhus');content.innerHTML='<button onclick="window.print()">Udskriv</button><button onclick="openTab(\'bag\')">Tilbage</button><p>Navn ____________________</p>'+route.map((id,i)=>{const s=by(id);return '<section class="task"><b>'+(i+1)+'. '+s.name+'</b>'+s.place+' · '+s.access+'<p>'+s.questions[level]+'</p></section>'}).join('')}
 $('level').onchange=e=>{level=e.target.selectedIndex;if(selected)detail(selected.id);else if(mode==='print')sheet();else if(mode)openTab(mode);else renderPins()};
 document.onkeydown=e=>{if(e.key==='Escape')closePanel()};
+const looks=[
+ {name:'Modelby',ground:'#ded3bb',water:'#19bdc3',grass:'#a5c96b',wood:'#548e54',park:'#89b665',street:'#fff4d9',walk:'#ffdb87',cycle:'#328da6',walls:['#dc946b','#fff1cb','#f2ca89','#ffdfb4','#d8e2d9','#c87c59'],roof:['#a54d37','#586677','#c26341','#80443c','#546b77','#944731']},
+ {name:'Natur',ground:'#dedcc7',water:'#429fbb',grass:'#9acd74',wood:'#306d4d',park:'#6fa961',street:'#f9f0d7',walk:'#ffd566',cycle:'#2374bc',walls:['#e8dbc1','#fff1d2','#dfd8ca','#ddc3a5','#f6e5c7','#efd4b1'],roof:['#978473','#817866','#998b7c','#998376','#718789','#b28e79']},
+ {name:'Lys',ground:'#f6f3eb',water:'#a6d8ed',grass:'#cae4b7',wood:'#90c197',park:'#b8dba4',street:'#ffffff',walk:'#ffdf9a',cycle:'#638cbd',walls:Array(6).fill('#e2d9c9'),roof:Array(6).fill('#c1b9ad')}
+];
+let skin=Number(localStorageSafe()),decorated=false;
+function localStorageSafe(){try{return ['0','1','2'].includes(localStorage.afSkin)?localStorage.afSkin:0}catch{return 0}}
+function switchLook(i){
+ skin=i;try{localStorage.afSkin=i}catch{}
+ document.querySelectorAll('#looks button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ $('skins').textContent='◈  '+looks[i].name;
+ $('looks').hidden=true;$('skins').setAttribute('aria-expanded','false');
+ if(decorated)paintCity()
+}
+$('looks').innerHTML='<b>Kortets udseende</b>'+looks.map((s,i)=>'<button onclick="switchLook('+i+')"><i style="background:linear-gradient(125deg,'+s.wood+' 30%,'+s.ground+' 30% 43%,'+s.roof[0]+' 43% 62%,'+s.water+' 62%)"></i>'+s.name+'</button>').join('')+'<small><em></em> Gangsti　<strong></strong> Cykelsti</small><small>Træer og facader er illustrationer. Stier følger kortdata.</small>';
+$('skins').onclick=()=>{$('looks').hidden=!$('looks').hidden;$('skins').setAttribute('aria-expanded',!$('looks').hidden)};
+document.addEventListener('click',e=>{if(!e.target.closest('#skinbar')){$('looks').hidden=true;$('skins').setAttribute('aria-expanded','false')}});
+switchLook(skin);
+const variable=['%', ['floor',['/', ['to-number',['id'],0],10]], 6],hgt=['coalesce',['get','render_height'],5];
+function mixColours(a){return ['match',variable,0,a[0],1,a[1],2,a[2],3,a[3],4,a[4],a[5]]}
+function texture(id,size,draw){
+ const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');draw(g,size);map.addImage(id,g.getImageData(0,0,size,size))
+}
+function decorate(){
+ for(const [i,s] of looks.entries()){
+ texture('bay'+i,256,(g,n)=>{
+ g.fillStyle=s.water;g.fillRect(0,0,n,n);
+ for(let j=0;j<52;j++){
+ const x=(j*93)%n,y=j*j*43%n,r=18+j%43;
+ for(let a of [x-n,x,x+n])for(let b of [y-n,y,y+n]){
+ const f=g.createRadialGradient(a,b,0,a,b,r);f.addColorStop(0,j%2?'#004a8050':'#baffdf54');f.addColorStop(1,'#ffffff00');g.fillStyle=f;g.fillRect(a-r,b-r,2*r,2*r)}
+ }
+ for(let j=0;j<125;j++){g.fillStyle='#edfffa40';g.fillRect(j*97%n,(j*j*17+13*j)%n,2+j%7,.9)}
+ });
+ }
+ looks[0].walls.forEach((c,i)=>texture('wall'+i,32,g=>{
+ g.fillStyle=c;g.fillRect(0,0,32,32);
+ for(let y=0;y<32;y+=16)for(let x=0;x<32;x+=16){
+ g.fillStyle='#fffae8';g.fillRect(x+4,y+3,8,10);g.fillStyle=i===4?'#4b7582':'#495e64';g.fillRect(x+5,y+4,6,8);g.fillStyle='#adc4be';g.fillRect(x+5,y+8,6,1);g.fillRect(x+8,y+4,1,8)}
+ }));
+ const vector={source:'openmaptiles'};
+ map.addLayer({id:'water-surface',type:'fill',...vector,'source-layer':'water',filter:map.getFilter('water'),paint:{'fill-pattern':'bay0','fill-opacity':.88}},'landcover_sand');
+ for(const id of ['road_path_pedestrian','bridge_path_pedestrian']){
+ const l=map.getStyle().layers.find(x=>x.id===id);
+ const cycle=['==',['get','subclass'],'cycleway'];
+ const layers=[['edge','#86633f',5],['foot','#ffdf9c',3],['cycle','#3982b3',3]];
+ for(const [key,color,width] of layers){
+ const w=width+(key==='edge'?0:.25);
+ map.addLayer({...l,id:id+key,minzoom:13,layout:{'line-cap':'round','line-join':'round'},filter:key==='cycle'?['all',l.filter,cycle]:l.filter,paint:{'line-color':color,'line-width':['interpolate',['exponential',1.45],['zoom'],13,w*.25,16,w,19,w*3.4]}},id)}
+ map.setLayoutProperty(id,'visibility','none')
+ }
+ const building=map.getStyle().layers.find(l=>l.id==='building-3d');
+ const next=map.getStyle().layers[map.getStyle().layers.findIndex(l=>l.id===building.id)+1].id;
+ map.addLayer({...building,id:'windows',minzoom:16,paint:{...building.paint,'fill-extrusion-pattern':mixColours(looks[0].walls.map((_,i)=>'wall'+i)),'fill-extrusion-opacity':1}},next);
+ map.addLayer({...building,id:'roofs',paint:{'fill-extrusion-base':hgt,'fill-extrusion-height':['+',hgt,.45],'fill-extrusion-opacity':1,'fill-extrusion-color':'#a35a49'}},next);
+ map.setLight({anchor:'map',position:[1.5,210,43],intensity:.42,color:'#fff6e5'});
+ decorated=true;paintCity();
+ setupTrees(next)
+}
+function paintCity(){
+ const s=looks[skin],paint=(id,k,v)=>{if(map.getLayer(id))map.setPaintProperty(id,k,v)};
+ $('skinbar').style.setProperty('--cycle',s.cycle);$('skinbar').style.setProperty('--foot',s.walk);
+ paint('background','background-color',s.ground);
+ for(const [id,c] of Object.entries({park:s.park,landcover_wood:s.wood,landcover_grass:s.grass,landuse_pitch:'#80b788',landuse_school:skin===0?'#ead6a6':s.ground,landcover_sand:'#f6db95',water:s.water})){
+ paint(id,'fill-color',c);paint(id,'fill-opacity',1)}
+ paint('water-surface','fill-pattern','bay'+skin);paint('water-surface','fill-opacity',skin===2?0:.9);
+ for(const l of map.getStyle().layers){
+ if(l.id.startsWith('waterway_')&&l.type==='line')paint(l.id,'line-color',s.water);
+ if(/^(road|bridge)_(minor|street|secondary_tertiary|service_track|trunk_primary)$/.test(l.id))paint(l.id,'line-color',s.street);
+ if(l.id.endsWith('pedestrianfoot'))paint(l.id,'line-color',s.walk);
+ if(l.id.endsWith('pedestriancycle'))paint(l.id,'line-color',s.cycle);
+ if(/^(poi_r|poi_transit|road_one_way|highway-shield)/.test(l.id))map.setLayoutProperty(l.id,'visibility',skin===2?'visible':'none')
+ }
+ paint('building-3d','fill-extrusion-color',mixColours(s.walls));paint('building-3d','fill-extrusion-opacity',1);
+ paint('roofs','fill-extrusion-color',mixColours(s.roof));
+ map.setLayoutProperty('windows','visibility',skin===0?'visible':'none');
+ if(map.getLayer('groves'))map.triggerRepaint();
+}
+// Sample mapped vegetation on a fixed grid. Never use these illustrative trees as field observations.
+function setupTrees(before){
+ let program,buffer,vao,count=0,origin,scale,job;
+ const merc=maplibregl.MercatorCoordinate;
+ const layer={id:'groves',type:'custom',renderingMode:'3d',
+ onAdd(m,gl){
+ program=gl.createProgram();
+ function shader(kind,src){const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s);gl.deleteShader(s)}
+ shader(gl.VERTEX_SHADER,'#version 300 es\nlayout(location=0) in vec3 p;layout(location=1) in vec3 c;uniform mat4 M;out vec3 tint;void main(){gl_Position=M*vec4(p,1.);tint=c;}');
+ shader(gl.FRAGMENT_SHADER,'#version 300 es\nprecision mediump float;in vec3 tint;out vec4 colour;void main(){colour=vec4(tint,1.);}');
+ gl.linkProgram(program);buffer=gl.createBuffer();vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
+ gl.bindVertexArray(null);this.gl=gl;
+ },
+ render(gl,args){
+ if(!count||skin===2||map.getZoom()<14.35||map.getPitch()<5)return;
+ const a=args.defaultProjectionData.mainMatrix,b=new Float32Array(16);
+ for(let i=0;i<12;i++)b[i]=a[i]*scale;
+ for(let i=0;i<4;i++)b[12+i]=a[i]*origin.x+a[i+4]*origin.y+a[12+i];
+ gl.useProgram(program);gl.uniformMatrix4fv(gl.getUniformLocation(program,'M'),false,b);
+ gl.bindVertexArray(vao);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null)
+ }};
+ map.addLayer(layer,before);
+ function rebuild(){
+ count=0;if(map.getZoom()<14.35||map.getPitch()<5)return;
+ const mid=merc.fromLngLat(map.getCenter()),u=mid.meterInMercatorCoordinateUnits();
+ const fixed=merc.fromLngLat([10.2,56.16]);scale=fixed.meterInMercatorCoordinateUnits();
+ const cx=Math.round((mid.x-fixed.x)/scale),cy=Math.round((mid.y-fixed.y)/scale);
+ origin={x:fixed.x+cx*scale,y:fixed.y+cy*scale};
+ const n=Math.min(1450,Math.ceil(1.2*map.getCanvas().clientWidth/(512*2**map.getZoom()*u)));
+ const mask=document.createElement('canvas');mask.width=mask.height=n*2;
+ const g=mask.getContext('2d',{willReadFrequently:true});g.translate(n,n);g.lineJoin=g.lineCap='round';
+ function cover(sourceLayer,choose){
+ for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer})){
+ const colour=choose(f.properties);if(!colour)continue;
+ const {type,coordinates}=f.geometry;
+ const line=type.includes('LineString');if(!line&&!type.includes('Polygon'))continue;
+ const parts=type==='MultiPolygon'?coordinates:type==='LineString'?[[coordinates]]:[coordinates];
+ for(const part of parts){
+ g.beginPath();for(const ring of part){let first=true;for(const p of ring){const v=merc.fromLngLat(p),x=(v.x-origin.x)/scale,y=(v.y-origin.y)/scale;if(first)g.moveTo(x,y);else g.lineTo(x,y);first=false}}
+ if(line){g.lineWidth=colour;g.strokeStyle='#000';g.stroke()}
+ else{g.fillStyle=colour;g.fill('evenodd');if(colour==='#000'){g.lineWidth=5;g.strokeStyle='#000';g.stroke()}}
+ }
+ }}
+ cover('park',()=>'#510000');cover('landcover',p=>p.class==='wood'?'#ff0000':p.class==='grass'?'#380000':null);
+ cover('landuse',p=>['pitch','track','parking'].includes(p.class)?'#000':null);
+ cover('water',()=>'#000');cover('building',()=>'#000');
+ cover('transportation',p=>p.brunnel==='tunnel'?null:['path','pedestrian','service'].includes(p.class)?7:15);
+ const data=g.getImageData(0,0,n*2,n*2).data,verts=[],sites=[];
+ function rand(x,y){const a=Math.sin(x*12.9898+y*78.233)*43758.5453;return a-Math.floor(a)}
+ const step=map.getZoom()<15.5?14:9;
+ for(let i=Math.ceil((cx-n)/step)*step;i<cx+n;i+=step)for(let j=Math.ceil((cy-n)/step)*step;j<cy+n;j+=step){
+ const x=Math.floor(i-cx+6*rand(i,j)),y=Math.floor(j-cy+6*rand(j,i));
+ if(x>=n||y>=n)continue;
+ const t=data[((y+n)*2*n+x+n)*4];if(!t||rand(i+8,j)>t/265)continue;
+ sites.push([x,y,rand(i,j+1),rand(i+9,j),x*x+y*y])
+ }
+ sites.sort((a,b)=>a[4]-b[4]);
+ for(const [x,y,r,k] of sites.slice(0,2600)){
+ const h=6+r*7,w=2.2+k*2.1;
+ function band(z1,r1,z2,r2,col,sides){
+ function pt(i,z,radius){const a=i*2*Math.PI/sides+k;return [x+radius*Math.cos(a),y+radius*Math.sin(a),z]}
+ for(let i=0;i<sides;i++){
+ const shade=.8+.23*Math.cos(i*2*Math.PI/sides+k+2.6),c=col.map(v=>v*shade/255);
+ const a=pt(i,z1,r1),b=pt(i+1,z1,r1),d=pt(i,z2,r2),e=pt(i+1,z2,r2);
+ verts.push(...a,...c,...b,...c,...d,...c);if(r2)verts.push(...d,...c,...e,...c,...b,...c)
+ }}
+ band(0,.39,h*.52,.24,[106,78,42],4);
+ if(k<.26){band(h*.2,w,h,0,[51,123,76],7);band(h*.5,w*.8,h*1.12,0,[72,145,91],7)}
+ else{band(h*.28,w*.61,h*.57,w,[69+54*r,135+36*r,54],7);band(h*.57,w,h*.86,w*.69,[95+49*r,160+31*r,64],7);band(h*.86,w*.69,h,0,[143+44*r,192+26*r,79],7)}
+ }
+ const gl=layer.gl;gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);count=verts.length/6;layer.vertices=count;map.triggerRepaint()
+ }
+ function schedule(){clearTimeout(job);job=setTimeout(rebuild,130)}
+ map.on('moveend',schedule);map.on('sourcedata',e=>{if(e.sourceId==='openmaptiles'&&e.isSourceLoaded)schedule()});map.once('load',schedule)
+}
+
 chips();controls();nav();
 try{
-map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[10.212,56.155],zoom:15.4,bearing:-18,pitch:52,maxZoom:19,attributionControl:false});
+const start=by(Number(new URLSearchParams(location.search).get('sted')));
+map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:start?xy(start):[10.214,56.155],zoom:start?16.5:15.65,bearing:-24,pitch:56,maxZoom:19,attributionControl:false});
 map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'}));
 map.on('click',closePanel);map.once('load',()=>$('loading').hidden=true);setTimeout(()=>$('loading').hidden=true,12000);
-map.once('style.load',()=>{map.addSource('trip',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'trail',type:'line',source:'trip',paint:{'line-width':5,'line-color':'#006654'}});ready=true;drawLine()});
+map.once('style.load',()=>{map.addSource('trip',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'trail',type:'line',source:'trip',paint:{'line-width':5,'line-color':'#006654'}});ready=true;drawLine();decorate()});
 renderPins();
 setTimeout(()=>{if(!ready)say('Kortet indlæses stadig. Du kan vælge steder under Udforsk.')},12000)
 }catch{$('loading').hidden=true;map=null;say('3D-kortet kunne ikke åbnes. Brug listen under Udforsk.');openTab('map')}
