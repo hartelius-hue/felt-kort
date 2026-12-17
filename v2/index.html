@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="da"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aarhus Feltkort · Udforsk i 3D</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#153a39;font:15px/1.45 system-ui,sans-serif;background:#dcece9;--green:#006654;--shadow:0 4px 20px #14363926,0 1px 3px #153a3915}
+#map{position:fixed;inset:0}button,input,select{font:inherit;color:inherit;border:0;border-radius:13px;background:white;padding:11px;min-height:43px}button{cursor:pointer;font-weight:650}button:hover,button[aria-pressed=true]{background:#e2f5ee;color:#006654}svg{width:21px;height:21px;vertical-align:middle;flex:none}header,nav,aside,#controls,#chips,#msg{position:fixed;z-index:2}header,aside,nav,#controls button,#chips button,#msg{box-shadow:var(--shadow)}header,nav,aside{background:white;border-radius:22px}header{top:18px;left:18px;display:flex;align-items:center;padding:9px 14px;gap:12px;width:374px;font-size:19px;letter-spacing:-.6px}header svg{background:#006654;color:white;border-radius:13px;padding:8px;width:40px;height:40px}select{font-size:13px;background:#eff5f3;margin-left:auto;max-width:42%;padding:6px}
+#chips{top:94px;left:18px;display:flex;gap:6px;max-width:calc(100% - 85px);overflow:auto;scrollbar-width:none;padding-bottom:8px}
+#chips button{font-size:13px;border-radius:30px;white-space:nowrap;min-height:37px;padding:8px 13px}#chips button[aria-pressed=true],.primary{background:var(--green);color:white}.primary:hover{background:#004d40;color:white}
+#controls{right:17px;top:18px;display:grid;gap:7px}#controls button{width:45px;padding:6px}
+aside{top:146px;left:18px;width:374px;max-height:calc(100dvh - 264px);overflow:auto;overscroll-behavior:contain;padding:0 18px 17px}
+nav{display:flex;left:50%;transform:translateX(-50%);bottom:calc(29px + env(safe-area-inset-bottom));padding:6px;width:min(510px,96%)}nav button{flex:1;font-size:12px;padding:7px 0;border-radius:17px}nav svg{display:block;margin:0 auto 4px}
+h2,h3,p{margin:0 0 11px}h2{font-size:21px;letter-spacing:-.6px;line-height:1.2}h3{font-size:16px;margin-top:12px}small,.hint{color:#516c6a;font-weight:450;font-size:13px;display:block}#heading{position:sticky;top:0;background:white;display:flex;align-items:center;justify-content:space-between;padding:10px 0 8px;gap:4px;z-index:1}#heading h2{margin:0}#heading button{background:#eff5f3;padding:6px;width:38px;min-height:38px;flex:none}
+input{width:100%;background:#eef4f3;margin-bottom:7px;font-size:16px}.row{display:flex;align-items:center;border-bottom:1px solid #e4ecea}.row>button:first-child{display:flex;align-items:center;gap:11px;text-align:left;flex:1;padding:13px 3px;line-height:1.3;font-size:15px}.row small{margin-top:4px}.badge,.pin button{display:grid;place-items:center;background:var(--c);color:white;border-radius:50%;width:36px;height:36px;flex:none;padding:0;min-height:0}.pin button{border:3px solid white;box-shadow:0 2px 6px #14373855;transition:scale .18s}.pin button:hover,.pin.active button{scale:1.22;outline:3px solid #153a39}.pin.active{z-index:3}.pin.active button{background:#ffcf61;color:#143738}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.actions button:not(.primary){background:#eff5f3}.task{padding:15px;background:#fff2cf;border-radius:16px;margin-top:13px}.task b{display:block;margin-bottom:5px}.walk{border-top:1px solid #dfeae7;padding-bottom:15px}.walk p{font-size:14px}.walk button{padding:8px 15px;font-size:14px}
+#msg{bottom:117px;left:50%;transform:translateX(-50%);background:#143738;color:white;border-radius:15px;padding:12px;width:max-content;max-width:90%;z-index:5}a{color:#006654}#map .maplibregl-ctrl-attrib{font-size:10px}
+@media(max-width:820px),(max-height:550px){header{left:10px;top:10px;width:calc(100% - 20px);padding:7px 10px;font-size:17px;gap:7px}header svg{width:34px;height:34px;padding:6px}#chips{top:76px;left:10px;max-width:calc(100% - 20px)}#controls{top:126px;right:10px;gap:5px}#controls button{width:41px;min-height:41px}aside{top:auto;bottom:calc(105px + env(safe-area-inset-bottom));left:2%;width:96%;max-height:min(44dvh,calc(100dvh - 230px));padding:0 14px 14px}nav button{font-size:11px}#heading h2{font-size:18px}#controls button:nth-child(n+4){display:none}}
+@media(max-height:500px){aside{max-height:65dvh;bottom:8px;z-index:4;width:60%}nav{bottom:20px;left:auto;right:5px;transform:none;width:38%}nav button{font-size:0}}
+@media print{body{background:white}header,nav,#map,#chips,#controls,button,#msg{display:none!important}aside{position:static;width:auto;max-height:none;box-shadow:none}#heading{position:static}.task{break-inside:avoid;padding:15px 0 65px;border-bottom:1px solid}}
+</style>
+<div id="map" aria-label="Kort over Aarhus"></div><div id="loading" style="position:fixed;top:44%;left:50%;transform:translateX(-50%);background:white;padding:10px 18px;border-radius:20px;pointer-events:none">Henter kort over Aarhus …</div>
+<header><span id="logo"></span><b>Aarhus Feltkort</b><select id="level" aria-label="Vælg klassetrin"><option>0.–3. klasse</option><option selected>4.–6. klasse</option><option>7.–9. klasse</option></select></header>
+<div id="chips"></div><div id="controls"></div>
+<aside id="panel" hidden><div id="heading"></div><div id="body"></div></aside>
+<nav aria-label="Hovedmenu"></nav><div id="msg" role="status" hidden></div>
+<script src="../data.js"></script><script src="../walking.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script>
+const $=id=>document.getElementById(id), paths={
+map:'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17M15 5v17',
+near:'M21 3L3 10l8 3 3 8z',walk:'M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 5h9a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h9',
+bag:'M4 20V10a8 8 0 0 1 16 0v10q0 2-2 2H6q-2 0-2-2M8 21v-7h8v7M10 8h4',
+star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',close:'M6 6l12 12M6 18L18 6',plus:'M4 12h16M12 4v16',minus:'M4 12h16',fit:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',
+T:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',
+I:'M2 18h20M6 21V4m12 17V4M2 14l4-9q6 18 12 0l4 9M12 14v4',
+V:'M12 2Q5 11 5 15a7 7 0 1 0 14 0Q19 11 12 2M8 15q0 3 3 3',
+N:'M4 19Q1 5 21 3q0 19-17 16zM2 22L15 10'};
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+$('logo').innerHTML=icon('map');
+const themes={T:['Teknologi','#007966'],I:['Ingeniørkunst','#ac4b20'],V:['Vand og energi','#1667ac'],N:['Naturvidenskab','#774ea4']};
+const tabs=[['map','Udforsk'],['near','Nær mig'],['walk','Temaruter'],['bag','Min tur'],['star','Mine fund']];
+const by=id=>stops.find(s=>s.id===id),xy=s=>[s.lon,s.lat],mobile=()=>matchMedia('(max-width:820px),(max-height:550px)').matches;
+const params=new URLSearchParams(location.hash.slice(1));
+function read(key){try{return JSON.parse(localStorage.getItem('af2'+key))||[]}catch{return []}}
+const valid=a=>[...new Set(a.map(Number).filter(by))];
+let route=valid(params.has('r')?params.get('r').split(','):read('route')),found=valid(read('found')),level=[0,1,2].includes(Number(params.get('k')))&&params.has('k')?Number(params.get('k')):1;
+$('level').selectedIndex=level;
+let map,ready=false,mode='',theme='',selected,user,gps,routePath,version=0,timer,previous='map',tilt=true,query='',only=false;
+const markers=new Map(),panel=$('panel'),content=$('body');
+function say(t){clearTimeout(timer);$('msg').hidden=false;$('msg').textContent=t;timer=setTimeout(()=>$('msg').hidden=true,4200)}
+function save(){try{localStorage.setItem('af2route',JSON.stringify(route));localStorage.setItem('af2found',JSON.stringify(found))}catch{say('Browseren kunne ikke gemme dine valg.')}if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
+function chips(){
+$('chips').innerHTML=['',...Object.keys(themes)].map(k=>'<button aria-pressed="'+(theme===k)+'" onclick="filterBy(\''+k+'\')">'+(k?'<i class="dot" style="background:'+themes[k][1]+'"></i>'+themes[k][0]:'Alle steder')+'</button>').join('')}
+function filterBy(k){theme=k;query='';only=false;chips();openTab('map');fitAll(visible())}
+const recommended=s=>schoolLevels[level].recommendedStops.has(s.id);
+function visible(){return stops.filter(s=>(!theme||s.theme===theme)&&(!only||recommended(s))&&(s.name+' '+s.place).toLowerCase().includes(query.toLowerCase().trim()))}
+function controls(){
+$('controls').innerHTML=[['dim',tilt?'Vis kortet i 2D':'Vis kortet i 3D'],['fit','Vis alle valgte steder'],['near','Find min position'],['plus','Zoom ind'],['minus','Zoom ud']].map(([k,t])=>'<button title="'+t+'" aria-label="'+t+'" onclick="control(\''+k+'\')">'+(k==='dim'?tilt?'2D':'3D':icon(k))+'</button>').join('')}
+function control(k){if(k==='near')return openTab('near');if(!map)return;
+if(k==='dim'){tilt=!tilt;map.easeTo({pitch:tilt?52:0,bearing:tilt?-18:0,zoom:tilt?Math.max(map.getZoom(),15.5):map.getZoom()});controls()}
+else if(k==='fit')fitAll(current());else k==='plus'?map.zoomIn():map.zoomOut()}
+function current(){return mode==='bag'||mode==='print'?route.map(by):mode==='star'?found.map(by):mode==='detail'?[selected]:visible()}
+function offset(){return panel.hidden?[0,0]:mobile()?[0,-panel.offsetHeight/2]:[190,40]}
+function focusStop(s){map?.flyTo({center:xy(s),zoom:17,pitch:tilt?54:0,offset:offset(),duration:1250})}
+function fitAll(a){if(!map||!a.length)return;if(a.length===1)return focusStop(a[0]);
+const b=new maplibregl.LngLatBounds();a.forEach(s=>b.extend(xy(s)));
+if(innerHeight<410)return focusStop(a[0]);map.fitBounds(b,{padding:{top:mobile()?125:160,left:!mobile()&&!panel.hidden?425:40,right:65,bottom:Math.min(innerHeight*.48,110+(mobile()&&!panel.hidden?panel.offsetHeight:0))},maxZoom:17,duration:900})}
+function renderPins(){if(!map)return;
+let list=current();if(mode==='detail')list=[selected,...route.map(by).filter(s=>s!==selected)];
+const ids=new Set(list.map(s=>s.id));
+markers.forEach((m,id)=>{if(!ids.has(id)){m.remove();markers.delete(id)}});
+for(const s of list){
+let m=markers.get(s.id);
+if(!m){const node=document.createElement('div');node.className='pin';node.style.setProperty('--c',themes[s.theme][1]);const btn=document.createElement('button');btn.title=s.name;btn.setAttribute('aria-label',s.name);btn.onclick=e=>{e.stopPropagation();detail(s.id)};node.append(btn);
+m=new maplibregl.Marker({element:node}).setLngLat(xy(s)).addTo(map);markers.set(s.id,m)}
+const node=m.getElement();node.classList.toggle('active',selected===s);node.firstChild.innerHTML=route.includes(s.id)?route.indexOf(s.id)+1:icon(found.includes(s.id)?'star':s.theme)}
+drawLine()}
+function drawLine(){if(!ready)return;const coords=route.length>1&&['','bag','detail','print'].includes(mode)?routePath?.geometry||route.map(id=>xy(by(id))):[];
+map.getSource('trip').setData({type:'FeatureCollection',features:coords.length?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:coords}}]:[]});
+map.setPaintProperty('trail','line-dasharray',routePath?[100,0.01]:[2,2])}
+function nav(){document.querySelector('nav').innerHTML=tabs.map(([k,t])=>'<button aria-pressed="'+(mode===k)+'" onclick="openTab(\''+k+'\')">'+icon(k)+t+(k==='bag'&&route.length?' · '+route.length:'')+'</button>').join('')}
+function heading(t){panel.hidden=false;panel.scrollTop=0;$('heading').innerHTML='<h2>'+t+'</h2><button aria-label="Luk" onclick="closePanel()">'+icon('close')+'</button>';nav()}
+function closePanel(){if(mode==='bag'||mode==='detail'){query='';theme='';only=false;chips()}window.speechSynthesis?.cancel();panel.hidden=true;mode='';selected=null;nav();renderPins()}
+function badge(s){return '<span class="badge" style="--c:'+themes[s.theme][1]+'">'+icon(s.theme)+'</span>'}
+function rows(a){return a.map((s,i)=>'<div class="row"><button onclick="detail('+s.id+')">'+badge(s)+'<span>'+(mode==='bag'?(i+1)+'. ':'')+s.name+'<small>'+(mode==='near'&&user?walkingNumber.format(distance(user,s))+' km · ':'')+s.access+(found.includes(s.id)?' · Fundet':'')+'</small></span></button>'+(mode==='bag'?'<button aria-label="Fjern stop" onclick="toggle('+s.id+')">'+icon('minus')+'</button>':'')+'</div>').join('')||'<p>Ingen steder at vise.</p>'}
+function listing(){const a=visible();if(mode==='near'&&user)a.sort((s,t)=>distance(user,s)-distance(user,t));$('results').innerHTML='<small>'+a.length+' steder'+(mode==='near'?' · afstand i fugleflugtslinje':'')+'</small>'+rows(a);renderPins()}
+function openTab(k){window.speechSynthesis?.cancel();mode=k;selected=null;heading(tabs.find(t=>t[0]===k)[1]);
+if(k==='near'&&!user){content.innerHTML='<p>Brug din position til at finde nærmeste stop. Din position gemmes ikke.</p><button class="primary" onclick="locate()">Find mig på kortet</button>'}
+else if(k==='map'||k==='near'){
+content.innerHTML='<input id="search" placeholder="Søg efter sted eller adresse" aria-label="Søg steder"><label><input style="width:auto;min-height:0" type="checkbox" '+(only?'checked':'')+' onchange="only=this.checked;listing()"> Kun anbefalet til klassetrinnet</label><div id="results"></div>';$('search').value=query;$('search').oninput=e=>{query=e.target.value;listing()};listing()}
+if(k==='walk')content.innerHTML=walks.map(([name,levels,desc,ids,time],i)=>'<section class="walk"><h3>'+name+'</h3><small>'+ids.length+' stop · '+time+' min. · '+levels.map(l=>$('level').options[l].text).join(' / ')+'</small><p>'+desc+'</p><button class="primary" onclick="choose('+i+')">Brug ruten</button></section>').join('');
+if(k==='star')content.innerHTML='<p>'+found.length+' af '+stops.length+' steder undersøgt på denne enhed.</p>'+(found.length?rows(found.map(by)):'<button class="primary" onclick="openTab(\'map\')">Find dit første sted</button>');
+if(k==='bag')trip();renderPins();if(k==='bag'||k==='star')fitAll(current())}
+function locate(){if(!navigator.geolocation)return say('Position er ikke tilgængelig.');say('Finder din position …');navigator.geolocation.getCurrentPosition(p=>{user={lon:p.coords.longitude,lat:p.coords.latitude};if(map){gps?.remove();gps=new maplibregl.Marker({color:'#2068cf'}).setLngLat(xy(user)).addTo(map)}
+if(mode==='near'){openTab('near');map?.flyTo({center:xy(user),zoom:15,offset:offset()});say('Din position er markeret med blåt.')}},()=>say('Kunne ikke finde dig. Tjek tilladelsen til placering.'),{timeout:10000})}
+function task(s){return '<div class="task"><b>Undersøg selv · '+$('level').options[level].text+'</b>'+s.questions[level]+'</div>'}
+function detail(id){window.speechSynthesis?.cancel();if(mode!=='detail')previous=mode||'map';selected=by(id);const s=selected;mode='detail';heading(s.name);
+content.innerHTML='<small>'+themes[s.theme][0]+' · '+s.access+'</small><p>'+s.place+'</p><p>'+s.learn+'</p>'+task(s)+'<div class="actions"><button class="primary" onclick="toggle('+id+')">'+(route.includes(id)?'Fjern fra tur':'＋ Føj til min tur')+'</button><button onclick="listen()">Lyt</button><button onclick="recordFind()">'+(found.includes(id)?'Fjern fra mine fund':'Markér som fundet')+'</button><button onclick="openTab(previous)">Tilbage</button></div>';renderPins();focusStop(s)}
+function listen(){if(!window.speechSynthesis)return say('Oplæsning er ikke tilgængelig.');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance([selected.name,selected.learn,selected.questions[level]].join('. '));u.lang='da-DK';speechSynthesis.speak(u)}
+function recordFind(){const id=selected.id;found=found.includes(id)?found.filter(n=>n!==id):[...found,id];save();detail(id)}
+function toggle(id){route=route.includes(id)?route.filter(n=>n!==id):[...route,id];routePath=null;version++;save();if(mode==='detail'){detail(id);say('Min tur · '+route.length+' stop')}else openTab('bag')}
+function choose(i){if(route.length&&route.join()!=walks[i][3].join()&&!confirm('Erstat din nuværende tur med denne rute?'))return;route=walks[i][3].slice();version++;routePath=null;save();openTab('bag')}
+function trip(){if(!route.length){content.innerHTML='<p>Vælg et sted på kortet, eller start med en temarute.</p><button class="primary" onclick="openTab(\'walk\')">Se temaruter</button>';return}
+const a=route.map(by),v=walkNumbers(a,routePath,10);
+content.innerHTML='<div id="stats">'+(routePath?'Gangrute':'Overslag')+' · '+walkingNumber.format(v.km)+' km · ca. '+v.total+' min. inkl. 10 min. pr. stop</div>'+rows(a)+'<div class="actions"><button class="primary" onclick="shareTrip()">Del link</button><button onclick="sheet()">Feltark</button><a href="../#r='+route.join(',')+'&k='+level+'">Åbn i det oprindelige feltkort</a></div>';
+if(a.length>1&&!routePath){$('stats').innerHTML+='<small>Stiplet linje viser rækkefølgen. Henter gangrute …</small>';const v=++version;requestFootpath(a).then(p=>{if(version!==v)return;routePath=p;drawLine();if(mode==='bag'){if(p)trip();else $('stats').querySelector('small').textContent='Gangrute utilgængelig. Stiplet linje viser kun rækkefølgen.'}})}}
+async function shareTrip(){const url=location.href.split('#')[0]+'#r='+route.join(',')+'&k='+level;try{await navigator.clipboard.writeText(url);say('Link til turen kopieret')}catch{prompt('Kopiér linket',url)}}
+function sheet(){mode='print';heading('Feltark · Aarhus');content.innerHTML='<button onclick="window.print()">Udskriv</button><button onclick="openTab(\'bag\')">Tilbage</button><p>Navn ____________________</p>'+route.map((id,i)=>{const s=by(id);return '<section class="task"><b>'+(i+1)+'. '+s.name+'</b>'+s.place+' · '+s.access+'<p>'+s.questions[level]+'</p></section>'}).join('')}
+$('level').onchange=e=>{level=e.target.selectedIndex;if(selected)detail(selected.id);else if(mode==='print')sheet();else if(mode)openTab(mode);else renderPins()};
+document.onkeydown=e=>{if(e.key==='Escape')closePanel()};
+chips();controls();nav();
+try{
+map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[10.212,56.155],zoom:15.4,bearing:-18,pitch:52,maxZoom:19,attributionControl:false});
+map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'}));
+map.on('click',closePanel);map.once('load',()=>$('loading').hidden=true);setTimeout(()=>$('loading').hidden=true,12000);
+map.once('style.load',()=>{map.addSource('trip',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'trail',type:'line',source:'trip',paint:{'line-width':5,'line-color':'#006654'}});ready=true;drawLine()});
+renderPins();
+setTimeout(()=>{if(!ready)say('Kortet indlæses stadig. Du kan vælge steder under Udforsk.')},12000)
+}catch{$('loading').hidden=true;map=null;say('3D-kortet kunne ikke åbnes. Brug listen under Udforsk.');openTab('map')}
+if(params.has('r'))openTab('bag');
+</script></html>
