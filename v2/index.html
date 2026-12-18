@@ -63,7 +63,7 @@ if(k==='dim'){tilt=!tilt;map.easeTo({pitch:tilt?52:0,bearing:tilt?-18:0,zoom:til
 else if(k==='fit')fitAll(current());else k==='plus'?map.zoomIn():map.zoomOut()}
 function current(){return mode==='bag'||mode==='print'?route.map(by):mode==='star'?found.map(by):mode==='detail'?[selected]:visible()}
 function offset(){return panel.hidden?[0,0]:mobile()?[0,-panel.offsetHeight/2]:[190,40]}
-function focusStop(s){map?.flyTo({center:xy(s),zoom:17,pitch:tilt?54:0,offset:offset(),duration:1250})}
+function focusStop(s){map?.flyTo({center:tilt&&s.id===23?harbourPoint(881,495):tilt&&s.id===24?harbourPoint(794,560):xy(s),zoom:tilt&&s.id===23?15.96:17,pitch:tilt?54:0,offset:offset(),duration:1250})}
 function fitAll(a){if(!map||!a.length)return;if(a.length===1)return focusStop(a[0]);
 const b=new maplibregl.LngLatBounds();a.forEach(s=>b.extend(xy(s)));
 if(innerHeight<410)return focusStop(a[0]);map.fitBounds(b,{padding:{top:mobile()?125:160,left:!mobile()&&!panel.hidden?425:40,right:65,bottom:Math.min(innerHeight*.48,110+(mobile()&&!panel.hidden?panel.offsetHeight:0))},maxZoom:17,duration:900})}
@@ -111,7 +111,7 @@ function sheet(){mode='print';heading('Feltark · Aarhus');content.innerHTML='<b
 $('level').onchange=e=>{level=e.target.selectedIndex;if(selected)detail(selected.id);else if(mode==='print')sheet();else if(mode)openTab(mode);else renderPins()};
 document.onkeydown=e=>{if(e.key==='Escape')closePanel()};
 const looks=[
- {name:'Modelby',ground:'#ded3bb',water:'#19bdc3',grass:'#a5c96b',wood:'#548e54',park:'#89b665',street:'#fff4d9',walk:'#ffdb87',cycle:'#328da6',walls:['#dc946b','#fff1cb','#f2ca89','#ffdfb4','#d8e2d9','#c87c59'],roof:['#a54d37','#586677','#c26341','#80443c','#546b77','#944731']},
+ {name:'Modelby',ground:'#ded3bb',water:'#19adb2',grass:'#a5c96b',wood:'#548e54',park:'#89b665',street:'#fff4d9',walk:'#ffdb87',cycle:'#328da6',walls:['#dc946b','#fff1cb','#f2ca89','#ffdfb4','#d8e2d9','#c87c59'],roof:['#a54d37','#586677','#c26341','#80443c','#546b77','#944731']},
  {name:'Natur',ground:'#dedcc7',water:'#429fbb',grass:'#9acd74',wood:'#306d4d',park:'#6fa961',street:'#f9f0d7',walk:'#ffd566',cycle:'#2374bc',walls:['#e8dbc1','#fff1d2','#dfd8ca','#ddc3a5','#f6e5c7','#efd4b1'],roof:['#978473','#817866','#998b7c','#998376','#718789','#b28e79']},
  {name:'Lys',ground:'#f6f3eb',water:'#a6d8ed',grass:'#cae4b7',wood:'#90c197',park:'#b8dba4',street:'#ffffff',walk:'#ffdf9a',cycle:'#638cbd',walls:Array(6).fill('#e2d9c9'),roof:Array(6).fill('#c1b9ad')}
 ];
@@ -124,12 +124,15 @@ function switchLook(i){
  $('looks').hidden=true;$('skins').setAttribute('aria-expanded','false');
  if(decorated)paintCity()
 }
-$('looks').innerHTML='<b>Kortets udseende</b>'+looks.map((s,i)=>'<button onclick="switchLook('+i+')"><i style="background:linear-gradient(125deg,'+s.wood+' 30%,'+s.ground+' 30% 43%,'+s.roof[0]+' 43% 62%,'+s.water+' 62%)"></i>'+s.name+'</button>').join('')+'<small><em></em> Gangsti　<strong></strong> Cykelsti</small><small>Træer og facader er illustrationer. Stier følger kortdata.</small>';
+$('looks').innerHTML='<b>Kortets udseende</b>'+looks.map((s,i)=>'<button onclick="switchLook('+i+')"><i style="background:linear-gradient(125deg,'+s.wood+' 30%,'+s.ground+' 30% 43%,'+s.roof[0]+' 43% 62%,'+s.water+' 62%)"></i>'+s.name+'</button>').join('')+'<small><em></em> Gangsti　<strong></strong> Cykelsti</small><small>Bygninger, beplantning og både er modeller. Stier følger kortdata.</small>';
 $('skins').onclick=()=>{$('looks').hidden=!$('looks').hidden;$('skins').setAttribute('aria-expanded',!$('looks').hidden)};
 document.addEventListener('click',e=>{if(!e.target.closest('#skinbar')){$('looks').hidden=true;$('skins').setAttribute('aria-expanded','false')}});
 switchLook(skin);
 const variable=['%', ['floor',['/', ['to-number',['id'],0],10]], 6],hgt=['coalesce',['get','render_height'],5];
-function mixColours(a){return ['match',variable,0,a[0],1,a[1],2,a[2],3,a[3],4,a[4],a[5]]}
+function mixColours(a){
+ const isWindow=a[0]==='wall0',roof=a[0]===looks[0].roof[0];
+ const wings=[12247277500,2623627270,12247277520,1586859960,2305392470,12247277550,12247277560,3294098730,12247277580,2132100692,2313423802,2313423812];
+ const local=['match',['id'],wings,isWindow?'wall4':roof?'#63747b':'#efece0',[12170429450,5400683162,12170429410,12170429460,12170429402,12170429440,5400683142],isWindow?'wall5':roof?'#554440':'#813b30', ['match',variable,0,a[0],1,a[1],2,a[2],3,a[3],4,a[4],a[5]]];return local}
 function texture(id,size,draw){
  const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');draw(g,size);map.addImage(id,g.getImageData(0,0,size,size))
 }
@@ -140,13 +143,14 @@ function decorate(){
  for(let j=0;j<52;j++){
  const x=(j*93)%n,y=j*j*43%n,r=18+j%43;
  for(let a of [x-n,x,x+n])for(let b of [y-n,y,y+n]){
- const f=g.createRadialGradient(a,b,0,a,b,r);f.addColorStop(0,j%2?'#004a8050':'#baffdf54');f.addColorStop(1,'#ffffff00');g.fillStyle=f;g.fillRect(a-r,b-r,2*r,2*r)}
+ const f=g.createRadialGradient(a,b,0,a,b,r);f.addColorStop(0,j%2?'#07567734':'#baffdf32');f.addColorStop(1,'#ffffff00');g.fillStyle=f;g.fillRect(a-r,b-r,2*r,2*r)}
  }
  for(let j=0;j<125;j++){g.fillStyle='#edfffa40';g.fillRect(j*97%n,(j*j*17+13*j)%n,2+j%7,.9)}
  });
  }
  looks[0].walls.forEach((c,i)=>texture('wall'+i,32,g=>{
  g.fillStyle=c;g.fillRect(0,0,32,32);
+ if(i===4){g.fillStyle='#54707c';g.fillRect(1,1,30,30);g.fillStyle='#90b1b8';g.fillRect(1,1,30,9);g.fillStyle='#f1eddd';g.fillRect(15,0,2,32);g.fillRect(0,15,32,2);return}
  for(let y=0;y<32;y+=16)for(let x=0;x<32;x+=16){
  g.fillStyle='#fffae8';g.fillRect(x+4,y+3,8,10);g.fillStyle=i===4?'#4b7582':'#495e64';g.fillRect(x+5,y+4,6,8);g.fillStyle='#adc4be';g.fillRect(x+5,y+8,6,1);g.fillRect(x+8,y+4,1,8)}
  }));
@@ -163,7 +167,8 @@ function decorate(){
  }
  const building=map.getStyle().layers.find(l=>l.id==='building-3d');
  const next=map.getStyle().layers[map.getStyle().layers.findIndex(l=>l.id===building.id)+1].id;
- map.addLayer({...building,id:'windows',minzoom:16,paint:{...building.paint,'fill-extrusion-pattern':mixColours(looks[0].walls.map((_,i)=>'wall'+i)),'fill-extrusion-opacity':1}},next);
+ map.addLayer({id:'facade-shadow',type:'fill',source:'openmaptiles','source-layer':'building',minzoom:14,filter:building.filter,paint:{'fill-color':'#28271f','fill-opacity':.20,'fill-translate':['interpolate',['exponential',2],['zoom'],14,[1,1],18,[17,14],20,[68,56]],'fill-translate-anchor':'map'}},'building-3d');
+ map.addLayer({...building,id:'windows',minzoom:15.9,paint:{...building.paint,'fill-extrusion-pattern':mixColours(looks[0].walls.map((_,i)=>'wall'+i)),'fill-extrusion-opacity':1}},next);
  map.addLayer({...building,id:'roofs',paint:{'fill-extrusion-base':hgt,'fill-extrusion-height':['+',hgt,.45],'fill-extrusion-opacity':1,'fill-extrusion-color':'#a35a49'}},next);
  map.setLight({anchor:'map',position:[1.5,210,43],intensity:.42,color:'#fff6e5'});
  decorated=true;paintCity();
@@ -189,8 +194,119 @@ function paintCity(){
  if(map.getLayer('groves'))map.triggerRepaint();
 }
 // Sample mapped vegetation on a fixed grid. Never use these illustrative trees as field observations.
+// Local coordinates on OpenFreeMap tile 14/8657/5088 (1361 units per tile).
+// Outlines and piers adapted from © OpenStreetMap contributors (ODbL).
+// The architectural details, boats and planting are illustrative.
+function harbourMesh(){
+ const vertices=[],chalk=[245,244,227],steel=[75,98,107],glaze=[49,89,109],deck=[174,139,99],snow=[246,251,250];
+ const shade=(c,k)=>c.map(x=>Math.min(255,x*k));
+ function tri(a,b,c,rgb){const col=rgb.map(x=>x/255);vertices.push(...a,...col,...b,...col,...c,...col)}
+ function quad(a,b,c,d,rgb){tri(a,b,c,rgb);tri(c,d,a,rgb)}
+ function frame([x,y],[a,b]){
+ const l=Math.hypot(a-x,b-y),u=(a-x)/l,v=(b-y)/l;
+ const p=(s,t,h)=>[x+u*s-v*t,y+v*s+u*t,h];
+ function block(from,to,left,right,z,h,col,top=col){
+ const A=p(from,left,z),B=p(to,left,z),C=p(to,right,z),D=p(from,right,z);
+ const E=p(from,left,h),F=p(to,left,h),G=p(to,right,h),H=p(from,right,h);
+ quad(A,B,F,E,shade(col,.82+.15*u));quad(C,D,H,G,shade(col,.82-.15*u));
+ quad(B,C,G,F,shade(col,.8-.16*v));quad(D,A,E,H,shade(col,.8+.16*v));quad(E,F,G,H,top)
+ }
+ return {p,l,block}
+ }
+ function facade(a,b,z0,z1,colour,spacing=3.25){
+ const {p,l}=frame(a,b),n=Math.round(l/spacing),dx=l/n;
+ const c=shade(colour,.85+.15*(b[0]-a[0])/l);
+ quad(p(0,0,0),p(l,0,0),p(l,0,z1),p(0,0,z0),c);
+ for(let i=0;i<n;i++){
+ const x=i*dx,limit=Math.min(z0+(z1-z0)*i/n,z0+(z1-z0)*(i+1)/n);
+ for(let j=0;j*3.13+2.95<limit;j++){
+ const z=j*3.13+.45,w=dx*.13,shadeGlass=shade(glaze,.76+.38*((i*23+j*7)%13)/13+j*.006);
+ quad(p(x+w,-.09,z),p(x+dx-w,-.09,z),p(x+dx-w,-.09,z+2.37),p(x+w,-.09,z+2.37),shadeGlass);
+ if(spacing>3.5&&(i+j%2)%3===0){
+ const t=-1.24;
+ quad(p(x,-.1,z),p(x+dx,-.1,z),p(x+dx,t,z),p(x,t,z),snow);
+ quad(p(x,t,z),p(x+dx,t,z),p(x+dx,t,z+1),p(x,t,z+1),[80+j*5,156+j*3,181+j*3])
+ }
+ }}
+ }
+ // Lighthouse: perimeter grid, projecting white slabs and glazed observation floor.
+ const corners=[[902,480],[926,484],[914,508],[888.5,504]];
+ for(let i=0;i<4;i++){
+ const a=corners[i],b=corners[(i+1)%4],{p,l,block}=frame(a,b);
+ facade(a,b,141,141,chalk,2.85);
+ for(let j=1;j<=44;j++)block(-.22,l+.22,-.57,.14,j*3.13-.24,j*3.13+.1,snow);
+ block(0,l,-.11,0,138,141,glaze);block(-.35,l+.35,-.65,.3,141,142,snow)
+ }
+ quad(...corners.map(q=>[...q,141.9]),steel);
+ // Isbjerget: four separate ridged volumes. Vary both the ridge and the eave elevation.
+ function ice(a,b,width,profile){
+ const {p,l}=frame(a,b),r=width/2;
+ for(let i=1;i<profile.length;i++){
+ const [s,h]=profile[i-1],[t,k]=profile[i],x=s*l,y=t*l;
+ const A=p(x,-r,h),B=p(y,-r,k),C=p(y,r,Math.max(7,k-4)),D=p(x,r,Math.max(7,h-4));
+ const E=p(x,0,h+2.2),F=p(y,0,k+2.2);
+ quad(A,B,F,E,[230,243,250]);quad(E,F,C,D,[183,212,227]);
+ facade(A,B,h,k,snow,4.2);facade(C,D,C[2],D[2],snow,4.2);
+ if(i===1){facade(D,A,D[2],h,snow,4);tri(D,A,E,snow)}
+ if(i===profile.length-1){facade(B,C,k,C[2],snow,4);tri(B,C,F,snow)}
+ }}
+ ice([737,567],[800,519],11.4,[[0,14],[.27,37],[.45,16],[.73,42],[1,19]]);
+ ice([800,519],[848,559],11,[[0,19],[.32,39],[.7,12],[1,30]]);
+ ice([756,583],[801,546],10.7,[[0,34],[.39,10],[.73,36],[1,16]]);
+ ice([801,546],[829,574],10,[[0,16],[.5,32],[1,11]]);
+ ice([774,600],[801,576],11,[[0,12],[.5,29],[1,16]]);
+ ice([801,576],[810,589],8,[[0,16],[1,9]]);
+ ice([795,615],[804,606],13,[[0,7],[1,14]]);
+ // SHIP's four terraces and the adjacent Z-shaped complex.
+ function bar(a,b,width,levels,col){
+ const {p,l,block}=frame(a,b),r=width/2;
+ for(let j=0;j<levels.length;j++){
+ const x=j*l/levels.length,y=(j+1)*l/levels.length,h=levels[j]*3.2;
+ block(x,y,-r,r,0,h,col,[104,116,117]);
+ for(let f=0;f<levels[j];f++){
+ const z=f*3.2;
+ for(let sign of [-1,1]){
+ const t=sign*r;
+ quad(p(x,t+sign*.12,z+.62),p(y,t+sign*.12,z+.62),p(y,t+sign*.12,z+2.7),p(x,t+sign*.12,z+2.7),glaze);
+ for(let u=x;u<y-.3;u+=3.8)quad(p(u,t+sign*.16,z),p(u+.36,t+sign*.16,z),p(u+.36,t+sign*.16,z+3.2),p(u,t+sign*.16,z+3.2),col)
+ }
+ block(x,y,-r-.48,r+.48,z+2.88,z+3.14,col)
+ }
+ }}
+ bar([529,344],[632,246],14,[5],chalk);
+ for(const [a,b] of [[[562,198],[627,253]],[[545,239],[595,281]],[[530,277],[567,308]],[[519,315],[542,334]]])bar(a,b,14,[2,3,4,5],chalk);
+ const zig=[[590,417],[554,365],[578,344],[588,353],[630,356],[642,366],[660,345],[622,304],[601,324]];
+ for(let j=1;j<zig.length;j++)bar(zig[j-1],zig[j],14,[j%3===0?7:6],[181,124,91]);
+ // The berth layout follows mapped pier axes. No live occupancy data.
+ const piers=[[324,133,393,169],[290,197,362,232],[248,324,308,355],[226,367,279,394],[206,409,250,431],[412,417,370,357],[386,444,335,379],[356,473,307,416],[326,502,278,452],[297,530,247,479],[267,559,215,506],[236,588,208,560],[476,151,425,263],[205,618,185,597],[430,100,356,73]];
+ let seed=127;
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(const [x,y,a,b] of piers){
+ const {l,p,block}=frame([x,y],[a,b]);
+ block(0,l,-1.2,1.2,0,.8,deck);
+ for(let u=2;u<l;u+=5.1){
+ block(u,u+.32,-1.3,1.3,0,1.35,steel);
+ for(const s of [-1,1]){
+ if(u<5||random()<.16||(x===476&&s<0)||(x===430&&s>0))continue;
+ const len=6.6+random()*3.8,w=1.1+random()*.64;
+ const {p:q,block:h}=frame(p(u,s*1.6,0),p(u,s*12,0));
+ const col=random()<.22?[37,67,86]:chalk;
+ const rim=[[0,-w*.75],[len*.57,-w],[len,0],[len*.57,w],[0,w*.75]];
+ for(let j=0;j<5;j++){
+ const A=rim[j],B=rim[(j+1)%5];tri(q(...A,1.15),q(...B,1.15),q(len*.45,0,1.15),snow);
+ quad(q(...A,.04),q(...B,.04),q(...B,1.15),q(...A,1.15),shade(col,j<2?.7:.95))
+ }
+ h(len*.28,len*.69,-w*.69,w*.69,1.17,1.97,steel,snow);
+ h(.3,len*.24,-w*.61,w*.61,1.16,1.31,random()>.55?deck:glaze);
+ if(random()<.84){h(len*.55,len*.55+.145,-.079,.079,1.9,len*1.37,steel);h(len*.18,len*.55,-.11,.11,3,3.2,glaze)}
+ }}
+ }
+ return new Float32Array(vertices)
+}
+
+function harbourPoint(x,y){return new maplibregl.MercatorCoordinate((8657+x/1361)/16384,(5088+y/1361)/16384).toLngLat()}
 function setupTrees(before){
- let program,buffer,vao,count=0,origin,scale,job;
+ let portVAO,portCount,program,buffer,vao,count=0,origin,scale,job;
  const merc=maplibregl.MercatorCoordinate;
  const layer={id:'groves',type:'custom',renderingMode:'3d',
  onAdd(m,gl){
@@ -201,8 +317,21 @@ function setupTrees(before){
  gl.linkProgram(program);buffer=gl.createBuffer();vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
  gl.bindVertexArray(null);this.gl=gl;
+ portVAO=gl.createVertexArray();gl.bindVertexArray(portVAO);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ const mesh=harbourMesh();portCount=mesh.length/6;gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
+ for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
+ gl.bindVertexArray(null);
  },
  render(gl,args){
+ if(map.getZoom()<14)return;
+ const centre=map.getCenter();
+ if(Math.abs(centre.lng-10.226)<.13&&Math.abs(centre.lat-56.166)<.07){
+ const a=args.defaultProjectionData.mainMatrix,m=new Float32Array(16);
+ for(let i=0;i<12;i++)m[i]=a[i]/(16384*1361);
+ for(let i=0;i<4;i++)m[12+i]=(a[i]*8657+a[i+4]*5088)/16384+a[12+i];
+ gl.useProgram(program);gl.uniformMatrix4fv(gl.getUniformLocation(program,'M'),false,m);
+ gl.bindVertexArray(portVAO);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,portCount);gl.bindVertexArray(null)
+ }
  if(!count||skin===2||map.getZoom()<14.35||map.getPitch()<5)return;
  const a=args.defaultProjectionData.mainMatrix,b=new Float32Array(16);
  for(let i=0;i<12;i++)b[i]=a[i]*scale;
@@ -211,6 +340,7 @@ function setupTrees(before){
  gl.bindVertexArray(vao);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,count);gl.bindVertexArray(null)
  }};
  map.addLayer(layer,before);
+ for(const id of ['building-3d','windows','roofs'])map.setFilter(id,['all',map.getFilter(id),['!', ['in',['id'],['literal',[10100736142,12567974990,12205009420,12205009440,12205009470]]]]]);
  function rebuild(){
  count=0;if(map.getZoom()<14.35||map.getPitch()<5)return;
  const mid=merc.fromLngLat(map.getCenter()),u=mid.meterInMercatorCoordinateUnits();
@@ -232,22 +362,29 @@ function setupTrees(before){
  else{g.fillStyle=colour;g.fill('evenodd');if(colour==='#000'){g.lineWidth=5;g.strokeStyle='#000';g.stroke()}}
  }
  }}
- cover('park',()=>'#510000');cover('landcover',p=>p.class==='wood'?'#ff0000':p.class==='grass'?'#380000':null);
+ cover('park',()=>'#830000');cover('landcover',p=>p.class==='wood'?'#ff0000':p.class==='grass'?'#650000':p.class==='scrub'?'#d00000':null);
  cover('landuse',p=>['pitch','track','parking'].includes(p.class)?'#000':null);
  cover('water',()=>'#000');cover('building',()=>'#000');
  cover('transportation',p=>p.brunnel==='tunnel'?null:['path','pedestrian','service'].includes(p.class)?7:15);
+ // Small groups of ornamental trees along the edge of the waterfront.
  const data=g.getImageData(0,0,n*2,n*2).data,verts=[],sites=[];
  function rand(x,y){const a=Math.sin(x*12.9898+y*78.233)*43758.5453;return a-Math.floor(a)}
- const step=map.getZoom()<15.5?14:9;
+ const step=map.getZoom()<15.5?11:7;
  for(let i=Math.ceil((cx-n)/step)*step;i<cx+n;i+=step)for(let j=Math.ceil((cy-n)/step)*step;j<cy+n;j+=step){
  const x=Math.floor(i-cx+6*rand(i,j)),y=Math.floor(j-cy+6*rand(j,i));
  if(x>=n||y>=n)continue;
  const t=data[((y+n)*2*n+x+n)*4];if(!t||rand(i+8,j)>t/265)continue;
  sites.push([x,y,rand(i,j+1),rand(i+9,j),x*x+y*y])
  }
+ for(const [x,y,a,b] of [[896,531,922,511],[729,571,782,616],[498,223,523,170],[804,384,828,403],[468,266,439,326]]){
+ const steps=Math.ceil(Math.hypot(x-a,y-b)/10);
+ for(let i=0;i<steps;i++){
+ const v=merc.fromLngLat(harbourPoint(x+(a-x)*i/steps,y+(b-y)*i/steps)),dx=(v.x-origin.x)/scale,dy=(v.y-origin.y)/scale;
+ if(Math.abs(dx)<n&&Math.abs(dy)<n)sites.push([dx,dy,.16+.15*rand(i,x),.29+.14*rand(y,i),0])
+ }}
  sites.sort((a,b)=>a[4]-b[4]);
  for(const [x,y,r,k] of sites.slice(0,2600)){
- const h=6+r*7,w=2.2+k*2.1;
+ const h=5+r*9,w=2.1+k*2.25;
  function band(z1,r1,z2,r2,col,sides){
  function pt(i,z,radius){const a=i*2*Math.PI/sides+k;return [x+radius*Math.cos(a),y+radius*Math.sin(a),z]}
  for(let i=0;i<sides;i++){
@@ -255,6 +392,10 @@ function setupTrees(before){
  const a=pt(i,z1,r1),b=pt(i+1,z1,r1),d=pt(i,z2,r2),e=pt(i+1,z2,r2);
  verts.push(...a,...c,...b,...c,...d,...c);if(r2)verts.push(...d,...c,...e,...c,...b,...c)
  }}
+ if(k>.77||r<.1){
+ const size=1.1+1.6*r;
+ band(.05,size*.84,size*.7,size,[55,106+35*k,52],6);band(size*.7,size,size*1.35,0,[100,148+36*r,68],6);continue
+ }
  band(0,.39,h*.52,.24,[106,78,42],4);
  if(k<.26){band(h*.2,w,h,0,[51,123,76],7);band(h*.5,w*.8,h*1.12,0,[72,145,91],7)}
  else{band(h*.28,w*.61,h*.57,w,[69+54*r,135+36*r,54],7);band(h*.57,w,h*.86,w*.69,[95+49*r,160+31*r,64],7);band(h*.86,w*.69,h,0,[143+44*r,192+26*r,79],7)}
@@ -267,8 +408,16 @@ function setupTrees(before){
 
 chips();controls();nav();
 try{
-const start=by(Number(new URLSearchParams(location.search).get('sted')));
-map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:start?xy(start):[10.214,56.155],zoom:start?16.5:15.65,bearing:-24,pitch:56,maxZoom:19,attributionControl:false});
+const paramsView=new URLSearchParams(location.search),start=by(Number(paramsView.get('sted')));
+const views={oe:[788,475,16.1,-58,58],havn:[331,406,16.9,42,58],is:[795,557,17.55,-28,59],by:[593,383,15.95,116,55]};const scene=views[paramsView.get('vis')];
+const jumps=document.createElement('select');jumps.setAttribute('aria-label','Se Aarhus Ø og havnen i 3D');
+jumps.style.cssText='max-width:100%;width:100%;margin:7px 0;font-weight:650';
+jumps.innerHTML='<option value="">Hop til en 3D-udsigt …</option><option value="oe">Lighthouse og Aarhus Ø</option><option value="is">Isbjerget</option><option value="havn">Aarhus Lystbådehavn</option><option value="by">Udsigt fra byen</option>';
+$('looks').insertBefore(jumps,$('looks').querySelector('small'));
+jumps.onchange=()=>{const v=views[jumps.value];if(!v||!map)return;jumps.value='';closePanel();$('looks').hidden=true;$('skins').setAttribute('aria-expanded','false');tilt=true;controls();map.flyTo({center:harbourPoint(v[0],v[1]),zoom:v[2]-(mobile()?.65:0),bearing:v[3],pitch:v[4],duration:1550})};
+const target=harbourPoint(881,489);Object.assign(by(23),{lat:target.lat,lon:target.lng});
+const vista=Array.isArray(scene)?{center:harbourPoint(scene[0],scene[1]),zoom:scene[2]-(mobile()?.65:0),bearing:scene[3],pitch:scene[4]}:{};
+map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:start?xy(start):[10.214,56.155],zoom:start?16.5:15.65,bearing:-24,pitch:56,...vista,maxPitch:68,maxZoom:19,attributionControl:false});
 map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'}));
 map.on('click',closePanel);map.once('load',()=>$('loading').hidden=true);setTimeout(()=>$('loading').hidden=true,12000);
 map.once('style.load',()=>{map.addSource('trip',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'trail',type:'line',source:'trip',paint:{'line-width':5,'line-color':'#006654'}});ready=true;drawLine();decorate()});
